@@ -1,3 +1,5 @@
+import { createIdentityRouter } from "./modules/identity/routes.js";
+import { loadIdentityConfig } from "./modules/identity/crypto.js";
 import "dotenv/config";
 
 import { createApp } from "./app.js";
@@ -7,7 +9,7 @@ import { redis } from "./config/redis.js";
 const app = createApp({
   database: () => prisma.$queryRaw`SELECT 1`,
   redis: () => redis.ping(),
-});
+}, createIdentityRouter(prisma, loadIdentityConfig()));
 
 const port = Number(process.env.PORT ?? 5000);
 
@@ -15,7 +17,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
   throw new Error("Invalid PORT");
 }
 
-const server = app.listen(port, () => {
+const server = app.listen(port, "127.0.0.1", () => {
   console.log(JSON.stringify({
     event: "started",
     service: "fincore-api",

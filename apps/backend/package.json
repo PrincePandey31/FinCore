@@ -14,7 +14,10 @@
     "db:studio": "prisma studio --config prisma7.config.ts",
     "test:infra": "vitest run tests/infrastructure.integration.test.ts",
     "db:seed": "tsx prisma/seed.ts",
-    "test:ledger": "vitest run tests/ledger.integration.test.ts"
+    "test:ledger": "vitest run tests/ledger.integration.test.ts",
+    "test:identity": "vitest run tests/identity.unit.test.ts",
+    "test:identity:integration": "vitest run tests/identity.integration.test.ts --testTimeout=20000 --hookTimeout=20000",
+    "identity:provision": "tsx prisma/provision-identity.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",

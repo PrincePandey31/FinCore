@@ -15,7 +15,8 @@ export function createApp(
   deps: Dependencies = {
     database: unavailable,
     redis: unavailable,
-  }
+  },
+  identityRouter?: import("express").Router
 ) {
   const app = express();
 
@@ -64,6 +65,7 @@ export function createApp(
     });
   });
 
+  if (identityRouter) app.use("/api/v1", identityRouter);
   app.use((_req, res) => {
     res.status(404).json({
       success: false,
