@@ -1,4 +1,4 @@
-﻿export type Tokens = {
+export type Tokens = {
     accessToken: string;
     refreshToken: string;
     expiresIn: number;
@@ -149,4 +149,3 @@ export class ApiClient {
         this.clear();
     } }
 }
-

@@ -26,7 +26,10 @@
     "test:analytics": "vitest run tests/analytics.unit.test.ts",
     "test:analytics:live": "vitest run tests/analytics.live.test.ts",
     "test:risk": "vitest run tests/risk.unit.test.ts",
-    "test:risk:integration": "vitest run tests/risk.integration.test.ts"
+    "test:risk:integration": "vitest run tests/risk.integration.test.ts",
+    "demo:payment-webhook": "tsx prisma/simulate-payment-webhook.ts",
+    "test:payment": "node --experimental-strip-types --test tests/payment.unit.test.mjs",
+    "test:payment:integration": "vitest run tests/payment.integration.test.ts --testTimeout=30000 --hookTimeout=30000"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",

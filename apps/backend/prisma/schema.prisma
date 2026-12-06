@@ -49,6 +49,8 @@ model Wallet {
   account LedgerAccount?
   beneficiaries Beneficiary[]
   holds Hold[]
+  outgoingPayments Payment[] @relation("PaymentSource")
+  incomingPayments Payment[] @relation("PaymentDestination")
   createdAt DateTime @default(now())
   @@unique([customerId, currency])
 }
@@ -81,6 +83,7 @@ model LedgerTransaction {
   reversal LedgerTransaction? @relation("Reversal")
   settlement Settlement?
   riskAssessment RiskAssessment?
+  payment Payment?
 }
 model LedgerEntry {
   id String @id @default(uuid()) @db.Uuid
@@ -101,6 +104,7 @@ model Hold {
   amountMinor BigInt
   state HoldState @default(ACTIVE)
   createdAt DateTime @default(now())
+  payment Payment?
   @@index([walletId, state])
 }
 model Settlement {
@@ -230,4 +234,38 @@ model RiskAlert {
   assessment RiskAssessment @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
   createdAt DateTime @default(now())
   @@index([createdAt, id])
+}
+
+enum PaymentState {
+  PENDING
+  SETTLED
+  FAILED
+}
+model Payment {
+  id String @id @default(uuid()) @db.Uuid
+  intentId String @db.Uuid
+  sourceWalletId String @db.Uuid
+  sourceWallet Wallet @relation("PaymentSource", fields: [sourceWalletId], references: [id], onDelete: Restrict)
+  destinationWalletId String @db.Uuid
+  destinationWallet Wallet @relation("PaymentDestination", fields: [destinationWalletId], references: [id], onDelete: Restrict)
+  holdId String @unique @db.Uuid
+  hold Hold @relation(fields: [holdId], references: [id], onDelete: Restrict)
+  currency String @db.Char(3)
+  amountMinor BigInt
+  state PaymentState @default(PENDING)
+  transactionId String? @unique @db.Uuid
+  transaction LedgerTransaction? @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
+  completedAt DateTime?
+  events PaymentEvent[]
+  @@unique([sourceWalletId, intentId])
+  @@index([state, id])
+}
+model PaymentEvent {
+  id String @id @db.Uuid
+  paymentId String @db.Uuid
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  outcome PaymentState
+  createdAt DateTime @default(now())
+  @@index([paymentId])
 }

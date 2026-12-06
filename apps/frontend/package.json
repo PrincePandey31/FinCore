@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test:frontend": "node --experimental-strip-types --test tests/dashboard.test.mjs"
+    "test:frontend": "node --experimental-strip-types --test tests/dashboard.test.mjs",
+    "test:payments": "node --experimental-strip-types --test tests/payments.test.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.80.0",

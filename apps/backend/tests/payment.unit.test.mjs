@@ -1,0 +1,14 @@
+import { randomBytes, randomUUID } from 'node:crypto';
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { providerKey, signEvent, verifyEvent, parseEvent, transition, canSettle } from '../src/modules/payment/provider.ts';
+const key=providerKey(randomBytes(32)), now=1700000000;
+const event=()=>({eventId:randomUUID(),paymentId:randomUUID(),outcome:'SETTLED',timestamp:now});
+test('verifies a valid event',()=>{const e=event();assert.deepEqual(verifyEvent(key,e,signEvent(key,e),now),e);});
+test('rejects tampered outcome',()=>{const e=event();assert.throws(()=>verifyEvent(key,{...e,outcome:'FAILED'},signEvent(key,e),now));});
+test('rejects changed payment and event identifiers',()=>{const e=event();for(const name of ['eventId','paymentId'])assert.throws(()=>verifyEvent(key,{...e,[name]:randomUUID()},signEvent(key,e),now));});
+test('rejects stale and future events',()=>{const e=event();for(const t of [now-301,now+301])assert.throws(()=>verifyEvent(key,e,signEvent(key,e),t));});
+test('rejects wrong key and malformed signature',()=>{const e=event();assert.throws(()=>verifyEvent(key,e,signEvent(randomBytes(32),e),now));assert.throws(()=>verifyEvent(key,e,'bad',now));});
+test('requires strict fields',()=>{const e=event();for(const v of [{...e,amount:1},{...e,outcome:'PENDING'},{...e,timestamp:'1'},{...e,paymentId:'bad'}])assert.throws(()=>parseEvent(v));});
+test('permits only valid state changes and equivalent retries',()=>{assert.equal(transition('PENDING','SETTLED'),'APPLY');assert.equal(transition('PENDING','FAILED'),'APPLY');assert.equal(transition('SETTLED','SETTLED'),'REPLAY');assert.equal(transition('FAILED','FAILED'),'REPLAY');assert.equal(transition('FAILED','SETTLED'),'CONFLICT');assert.equal(transition('SETTLED','FAILED'),'CONFLICT');});
+test('restricts simulation roles',()=>{assert.equal(canSettle('FINANCE_ADMIN'),true);assert.equal(canSettle('PLATFORM_ADMIN'),true);assert.equal(canSettle('CUSTOMER'),false);assert.equal(canSettle('OPERATIONS_ANALYST'),false);});
