@@ -1,4 +1,4 @@
-import { uuid } from '../identity/crypto.js';
+﻿import { uuid } from '../identity/crypto.js';
 import { invalid } from '../identity/service.js';
 export function exactBody(value: unknown, keys: string[]) {
   if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).sort().join(',') !== keys.slice().sort().join(',')) throw invalid();
@@ -11,7 +11,7 @@ export function cleanText(value: unknown, min=1, max=100) {
   return text;
 }
 export function id(value: unknown) { if (!uuid(value)) throw invalid(); return value.toLowerCase(); }
-export function currency(value: unknown) { if (value!=='INR') throw invalid(); return value; }
+export function currency(value: unknown): "INR" { if (value!=='INR') throw invalid(); return value; }
 export function page(query: Record<string, unknown>, extra: string[] = []) {
   if (Object.keys(query).some(k=>!['limit','cursor',...extra].includes(k))) throw invalid();
   const raw=query.limit??'20';
@@ -46,3 +46,4 @@ export function balanceAmounts(credits:string,debits:string,reserved:string) {
   const ledger=BigInt(credits)-BigInt(debits), hold=BigInt(reserved);
   return {ledgerBalanceMinor:ledger.toString(),reservedBalanceMinor:hold.toString(),availableBalanceMinor:(ledger-hold).toString()};
 }
+
