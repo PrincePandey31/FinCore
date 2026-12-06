@@ -29,7 +29,9 @@
     "test:risk:integration": "vitest run tests/risk.integration.test.ts",
     "demo:payment-webhook": "tsx prisma/simulate-payment-webhook.ts",
     "test:payment": "node --experimental-strip-types --test tests/payment.unit.test.mjs",
-    "test:payment:integration": "vitest run tests/payment.integration.test.ts --testTimeout=30000 --hookTimeout=30000"
+    "test:payment:integration": "vitest run tests/payment.integration.test.ts --testTimeout=30000 --hookTimeout=30000",
+    "test:dispute": "node --experimental-strip-types --test tests/dispute.unit.test.mjs",
+    "test:dispute:integration": "vitest run tests/dispute.integration.test.ts --testTimeout=30000 --hookTimeout=30000"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",

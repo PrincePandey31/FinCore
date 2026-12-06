@@ -201,7 +201,7 @@ small,.fine {
   font-weight: 400;
 }
 
-.field input,.field select {
+.field input,.field select,.field textarea {
   width: 100%;
   min-width: 0;
   background: white;
@@ -1167,4 +1167,10 @@ th:first-child,td:first-child {
   * {
     transition: none!important;
   }
+}
+
+.field textarea {
+  font: inherit;
+  font-weight: 400;
+  resize: vertical;
 }

@@ -1,0 +1,10 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {disputeStatus,findingLabel,statementBody} from '../src/lib/dispute.ts';
+import {transactionLabel} from '../src/lib/finance.ts';
+import {ApiClient} from '../src/lib/api.ts';
+test('request status uses clear language without claiming unapproved refunds',()=>{assert.equal(disputeStatus('OPEN').title,'Under review');assert.equal(disputeStatus('REFUNDED').title,'Refunded');assert.match(disputeStatus('REJECTED').detail,/No money/);});
+test('reconciliation mismatch code is human-readable',()=>assert.match(findingLabel('HOLD_MISMATCH'),/Reserved funds/));
+test('statement input rejects invalid or excessive batches',()=>{for(const x of ['{','{}','[]',JSON.stringify(Array(101).fill({}))])assert.throws(()=>statementBody(x));assert.deepEqual(statementBody('[{"paymentId":"p"}]'),{rows:[{paymentId:'p'}]});});
+test('refunds appear distinctly in transaction history',()=>{assert.equal(transactionLabel('refund:v1:x','500'),'Refund received');assert.equal(transactionLabel('refund:v1:x','-500'),'Refund sent');});
+test('decision retry preserves exact body and authenticated endpoint',async()=>{const calls=[];const api=new ApiClient('http://127.0.0.1:5000',async(url,opts)=>{calls.push([url,opts.body,opts.headers.Authorization]);return new Response(JSON.stringify({success:true,data:{state:'REFUNDED'}}),{status:200,headers:{'Content-Type':'application/json'}});});api.setSession({accessToken:'access',refreshToken:'refresh',expiresIn:300});const b={decision:'REFUND',resolution:'Duplicate service payment'};await api.post('/operations/disputes/id/decision',b);await api.post('/operations/disputes/id/decision',b);assert.deepEqual(calls[0],calls[1]);assert.equal(calls[0][2],'Bearer access');});

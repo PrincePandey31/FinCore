@@ -28,6 +28,8 @@ export function pagePath(path: string, cursor?: string | null, extras: Record<st
     return `${path}?${params}`;
 }
 export function transactionLabel(reference: string, netMinor: string) {
+    if (reference.startsWith('refund:v1:'))
+        return BigInt(netMinor) < 0n ? 'Refund sent' : 'Refund received';
     if (reference.startsWith('demo-funding:') || reference.startsWith('seed:'))
         return 'Demo funding';
     return BigInt(netMinor) < BigInt(0) ? 'Money sent' : 'Money received';

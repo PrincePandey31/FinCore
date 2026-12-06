@@ -1,3 +1,4 @@
+import { createDisputeRouter } from '../dispute/routes.js';
 import { createPaymentRouter } from '../payment/routes.js';
 import { createRiskRouter } from '../risk/routes.js';
 import { createAnalyticsRouter } from '../analytics/routes.js';
@@ -35,6 +36,7 @@ export function createIdentityRouter(db: PrismaClient, c: IdentityConfig) {
   }
   router.use(createRiskRouter(db,c,auth));
   router.use(createPaymentRouter(db,c,auth));
+  router.use(createDisputeRouter(db,c,auth));
   router.use(createAnalyticsRouter(db,c,auth));
   router.use(createTransferRouter(db,c,auth));
   router.use(createWalletRouter(db,c,auth));
