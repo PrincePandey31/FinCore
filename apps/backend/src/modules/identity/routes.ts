@@ -1,3 +1,4 @@
+import { createRiskRouter } from '../risk/routes.js';
 import { createAnalyticsRouter } from '../analytics/routes.js';
 import { createTransferRouter } from '../transfer/routes.js';
 import { createWalletRouter } from '../wallet/routes.js';
@@ -31,6 +32,7 @@ export function createIdentityRouter(db: PrismaClient, c: IdentityConfig) {
     if (!session||session.userId!==claims.sub||!active(session)) throw denied();
     return session;
   }
+  router.use(createRiskRouter(db,c,auth));
   router.use(createAnalyticsRouter(db,c,auth));
   router.use(createTransferRouter(db,c,auth));
   router.use(createWalletRouter(db,c,auth));

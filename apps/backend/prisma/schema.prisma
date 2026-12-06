@@ -80,6 +80,7 @@ model LedgerTransaction {
   reversalOf LedgerTransaction? @relation("Reversal", fields: [reversalOfId], references: [id], onDelete: Restrict)
   reversal LedgerTransaction? @relation("Reversal")
   settlement Settlement?
+  riskAssessment RiskAssessment?
 }
 model LedgerEntry {
   id String @id @default(uuid()) @db.Uuid
@@ -201,4 +202,32 @@ model AuthRateBucket {
   count Int @default(1)
   expiresAt DateTime
   @@index([expiresAt])
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+model RiskAssessment {
+  id String @id @default(uuid()) @db.Uuid
+  transactionId String @unique @db.Uuid
+  transaction LedgerTransaction @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  policyVersion String
+  score Int
+  level RiskLevel
+  features Json
+  reasons Json
+  baselineReady Boolean
+  createdAt DateTime @default(now())
+  alert RiskAlert?
+  @@index([level, createdAt])
+}
+model RiskAlert {
+  id String @id @default(uuid()) @db.Uuid
+  assessmentId String @unique @db.Uuid
+  assessment RiskAssessment @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now())
+  @@index([createdAt, id])
 }

@@ -24,7 +24,9 @@
     "test:transfer": "vitest run tests/transfer.unit.test.ts",
     "test:transfer:integration": "vitest run tests/transfer.integration.test.ts --testTimeout=30000 --hookTimeout=30000",
     "test:analytics": "vitest run tests/analytics.unit.test.ts",
-    "test:analytics:live": "vitest run tests/analytics.live.test.ts"
+    "test:analytics:live": "vitest run tests/analytics.live.test.ts",
+    "test:risk": "vitest run tests/risk.unit.test.ts",
+    "test:risk:integration": "vitest run tests/risk.integration.test.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",

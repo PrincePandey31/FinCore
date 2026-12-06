@@ -62,3 +62,8 @@ def calculate_fee(body: FeeInput):
 @app.post('/v1/summary')
 def calculate_summary(body: SummaryInput):
     return success(summarize(record.model_dump() for record in body.records))
+
+
+from .risk import risk_router
+
+app.include_router(risk_router)

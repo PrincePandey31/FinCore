@@ -1,0 +1,9 @@
+{
+  "currency": "INR",
+  "amountMinor": "5000000",
+  "priorCount10m": 4,
+  "priorCount24h": 14,
+  "priorCount30d": 15,
+  "recentAmountsMinor": ["10000", "15000", "20000", "10000", "12000", "15000", "10000", "11000", "10000", "15000", "12000", "13000", "12000", "10000", "15000"],
+  "recipientSeen": false
+}
