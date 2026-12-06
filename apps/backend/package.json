@@ -1,28 +1,39 @@
 {
   "name": "@fincore/backend",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
     "start": "node dist/server.js",
-    "test": "vitest run"
+    "test": "vitest run tests/app.test.ts",
+    "db:generate": "prisma generate --config prisma7.config.ts",
+    "db:migrate": "prisma migrate deploy --config prisma7.config.ts",
+    "db:status": "prisma migrate status --config prisma7.config.ts",
+    "db:studio": "prisma studio --config prisma7.config.ts",
+    "test:infra": "vitest run tests/infrastructure.integration.test.ts"
   },
   "dependencies": {
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "cors": "^2.8.5",
+    "dotenv": "^16.6.1",
     "express": "^5.1.0",
     "helmet": "^8.1.0",
-    "cors": "^2.8.5",
-    "dotenv": "^16.6.0"
+    "ioredis": "^6.1.1",
+    "pg": "^8.23.1"
   },
   "devDependencies": {
-    "typescript": "^5.8.3",
-    "tsx": "^4.19.4",
-    "@types/node": "^22.15.0",
-    "@types/express": "^5.0.1",
     "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.1",
+    "@types/node": "^22.20.7",
+    "@types/pg": "^8.23.1",
     "@types/supertest": "^6.0.3",
+    "prisma": "^7.10.1",
     "supertest": "^7.1.1",
-    "vitest": "^3.2.0"
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3",
+    "vitest": "^5.1.2"
   }
 }

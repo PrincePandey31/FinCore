@@ -1,0 +1,15 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model InfrastructureProbe {
+  id        String   @id
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("infrastructure_probes")
+}
