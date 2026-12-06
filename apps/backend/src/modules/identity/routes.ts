@@ -1,3 +1,4 @@
+import { createWalletRouter } from '../wallet/routes.js';
 import { Router, type Request, type ErrorRequestHandler } from 'express';
 import type { PrismaClient } from '../../generated/prisma/client.js';
 import { hashPassword, verifyPassword, verifyAccess, passwordOk, uuid, type IdentityConfig } from './crypto.js';
@@ -28,6 +29,7 @@ export function createIdentityRouter(db: PrismaClient, c: IdentityConfig) {
     if (!session||session.userId!==claims.sub||!active(session)) throw denied();
     return session;
   }
+  router.use(createWalletRouter(db,c,auth));
   router.post('/auth/register',async(req,res)=>{
     await rateLimit(db,c,'register-ip',ip(req),15);
     const x=body(req,['email','password','name']);
