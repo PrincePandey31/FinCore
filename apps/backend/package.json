@@ -19,7 +19,10 @@
     "test:identity:integration": "vitest run tests/identity.integration.test.ts --testTimeout=20000 --hookTimeout=20000",
     "identity:provision": "tsx prisma/provision-identity.ts",
     "test:wallet": "vitest run tests/wallet.unit.test.ts",
-    "test:wallet:integration": "vitest run tests/wallet.integration.test.ts --testTimeout=20000 --hookTimeout=30000"
+    "test:wallet:integration": "vitest run tests/wallet.integration.test.ts --testTimeout=20000 --hookTimeout=30000",
+    "demo:fund-wallet": "tsx prisma/fund-demo-wallet.ts",
+    "test:transfer": "vitest run tests/transfer.unit.test.ts",
+    "test:transfer:integration": "vitest run tests/transfer.integration.test.ts --testTimeout=30000 --hookTimeout=30000"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
