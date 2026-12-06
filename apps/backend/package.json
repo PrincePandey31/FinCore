@@ -22,7 +22,9 @@
     "test:wallet:integration": "vitest run tests/wallet.integration.test.ts --testTimeout=20000 --hookTimeout=30000",
     "demo:fund-wallet": "tsx prisma/fund-demo-wallet.ts",
     "test:transfer": "vitest run tests/transfer.unit.test.ts",
-    "test:transfer:integration": "vitest run tests/transfer.integration.test.ts --testTimeout=30000 --hookTimeout=30000"
+    "test:transfer:integration": "vitest run tests/transfer.integration.test.ts --testTimeout=30000 --hookTimeout=30000",
+    "test:analytics": "vitest run tests/analytics.unit.test.ts",
+    "test:analytics:live": "vitest run tests/analytics.live.test.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
