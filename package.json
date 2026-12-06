@@ -14,5 +14,11 @@
     "dev:web": "npm run dev -w @fincore/frontend",
     "build": "npm run build --workspaces --if-present",
     "test": "npm run test --workspaces --if-present"
+  },
+  "overrides": {
+    "effect": "3.22.1"
+  },
+  "devDependencies": {
+    "effect": "3.22.1"
   }
 }
