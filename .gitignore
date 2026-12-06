@@ -10,3 +10,12 @@ __pycache__/
 *.log
 coverage/
 *.tsbuildinfo
+
+# Prisma generated files
+apps/backend/src/generated/
+
+# Local AI tooling
+apps/backend/.agents/
+apps/backend/.claude/
+apps/backend/.windsurf/
+apps/backend/skills-lock.json

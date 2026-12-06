@@ -1,15 +1,127 @@
 generator client {
   provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  output = "../src/generated/prisma"
 }
-
 datasource db {
   provider = "postgresql"
 }
-
 model InfrastructureProbe {
-  id        String   @id
+  id String @id
   createdAt DateTime @default(now()) @map("created_at")
-
   @@map("infrastructure_probes")
+}
+enum AccountKind {
+  WALLET_LIABILITY
+  CLEARING_ASSET
+}
+enum PostingState {
+  DRAFT
+  POSTED
+}
+enum EntrySide {
+  DEBIT
+  CREDIT
+}
+enum HoldState {
+  ACTIVE
+  RELEASED
+  CAPTURED
+}
+enum SettlementState {
+  PENDING
+  SETTLED
+  FAILED
+}
+model Customer {
+  id String @id @default(uuid()) @db.Uuid
+  email String @unique
+  name String
+  createdAt DateTime @default(now())
+  wallets Wallet[]
+  beneficiaries Beneficiary[]
+}
+model Wallet {
+  id String @id @default(uuid()) @db.Uuid
+  customerId String @db.Uuid
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  currency String @db.Char(3)
+  account LedgerAccount?
+  beneficiaries Beneficiary[]
+  holds Hold[]
+  createdAt DateTime @default(now())
+  @@unique([customerId, currency])
+}
+model Beneficiary {
+  id String @id @default(uuid()) @db.Uuid
+  customerId String @db.Uuid
+  customer Customer @relation(fields: [customerId], references: [id], onDelete: Restrict)
+  walletId String @db.Uuid
+  wallet Wallet @relation(fields: [walletId], references: [id], onDelete: Restrict)
+  label String
+  @@unique([customerId, walletId])
+}
+model LedgerAccount {
+  id String @id @default(uuid()) @db.Uuid
+  walletId String? @unique @db.Uuid
+  wallet Wallet? @relation(fields: [walletId], references: [id], onDelete: Restrict)
+  currency String @db.Char(3)
+  kind AccountKind
+  entries LedgerEntry[]
+}
+model LedgerTransaction {
+  id String @id @default(uuid()) @db.Uuid
+  reference String @unique
+  currency String @db.Char(3)
+  state PostingState @default(DRAFT)
+  createdAt DateTime @default(now())
+  entries LedgerEntry[]
+  reversalOfId String? @unique @db.Uuid
+  reversalOf LedgerTransaction? @relation("Reversal", fields: [reversalOfId], references: [id], onDelete: Restrict)
+  reversal LedgerTransaction? @relation("Reversal")
+  settlement Settlement?
+}
+model LedgerEntry {
+  id String @id @default(uuid()) @db.Uuid
+  transactionId String @db.Uuid
+  transaction LedgerTransaction @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  accountId String @db.Uuid
+  account LedgerAccount @relation(fields: [accountId], references: [id], onDelete: Restrict)
+  side EntrySide
+  amountMinor BigInt
+  createdAt DateTime @default(now())
+  @@index([accountId, createdAt])
+  @@index([transactionId])
+}
+model Hold {
+  id String @id @default(uuid()) @db.Uuid
+  walletId String @db.Uuid
+  wallet Wallet @relation(fields: [walletId], references: [id], onDelete: Restrict)
+  amountMinor BigInt
+  state HoldState @default(ACTIVE)
+  createdAt DateTime @default(now())
+  @@index([walletId, state])
+}
+model Settlement {
+  id String @id @default(uuid()) @db.Uuid
+  transactionId String @unique @db.Uuid
+  transaction LedgerTransaction @relation(fields: [transactionId], references: [id], onDelete: Restrict)
+  providerReference String @unique
+  state SettlementState @default(PENDING)
+  createdAt DateTime @default(now())
+}
+model AuditEvent {
+  id String @id @default(uuid()) @db.Uuid
+  actorRef String
+  action String
+  entityRef String
+  createdAt DateTime @default(now())
+}
+model IdempotencyRecord {
+  id String @id @default(uuid()) @db.Uuid
+  scope String
+  key String
+  requestHash String
+  resultRef String?
+  createdAt DateTime @default(now())
+  @@unique([scope, key])
 }
