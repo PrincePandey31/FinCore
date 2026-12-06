@@ -5,7 +5,8 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "test:frontend": "node --experimental-strip-types --test tests/dashboard.test.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.80.0",
