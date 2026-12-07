@@ -1,4 +1,5 @@
-FROM python:3.12-slim-bookworm
+FROM python:3.12-slim-trixie
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
 WORKDIR /app
 COPY services/financial-analytics/requirements.txt ./requirements.txt

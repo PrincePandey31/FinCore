@@ -86,7 +86,7 @@ jobs:
         run: |
           bash scripts/ci-container-env.sh
           docker compose --env-file deploy/phase14/.env -f deploy/phase14/compose.yml config --quiet
-          docker compose --env-file deploy/phase14/.env -f deploy/phase14/compose.yml build
+          docker compose --env-file deploy/phase14/.env -f deploy/phase14/compose.yml build --pull
           docker compose --env-file deploy/phase14/.env -f deploy/phase14/compose.yml up -d --no-build
           node scripts/container-smoke.mjs
       - name: Scan API image
