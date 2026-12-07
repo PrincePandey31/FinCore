@@ -71,7 +71,7 @@ export class ApiClient {
             headers['Idempotency-Key'] = options.key;
         let response: Response;
         try {
-            response = await this.transport(`${this.base}/api/v1${path}`, { method: options.method ?? 'GET', headers, body: options.body === undefined ? undefined : JSON.stringify(options.body), cache: 'no-store', credentials: 'omit', redirect: 'error', signal: AbortSignal.timeout(45000) });
+            response = await this.transport(`${this.base}/api/v1${path}`, { method: options.method ?? 'GET', headers, body: options.body === undefined ? undefined : JSON.stringify(options.body), cache: 'no-store', credentials: typeof window !== "undefined" && this.base === window.location.origin ? "same-origin" : "omit", redirect: 'error', signal: AbortSignal.timeout(45000) });
         }
         catch {
             throw new ApiError(0, 'NETWORK', 'Unable to confirm the response. Check that FinCore services are running.');
