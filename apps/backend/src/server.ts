@@ -1,3 +1,4 @@
+import { listenHost } from './config/container-mode.js';
 import { createIdentityRouter } from "./modules/identity/routes.js";
 import { loadIdentityConfig } from "./modules/identity/crypto.js";
 import "dotenv/config";
@@ -17,7 +18,7 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
   throw new Error("Invalid PORT");
 }
 
-const server = app.listen(port, "127.0.0.1", () => {
+const server = app.listen(port, listenHost(), () => {
   console.log(JSON.stringify({
     event: "started",
     service: "fincore-api",

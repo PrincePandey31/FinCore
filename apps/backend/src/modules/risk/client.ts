@@ -1,3 +1,4 @@
+import { analyticsOrigin } from '../../config/container-mode.js';
 import { IdentityError } from '../identity/service.js';
 
 export type RiskFeatures = {
@@ -37,7 +38,7 @@ export async function scoreRisk(features:RiskFeatures,fetcher:typeof fetch=fetch
   try {
     let response:Response;
     try {
-      response=await fetcher('http://127.0.0.1:8000/v1/risk/score',{
+      response=await fetcher(analyticsOrigin()+'/v1/risk/score',{
         method:'POST',headers:{'Content-Type':'application/json','Accept':'application/json'},
         body:JSON.stringify(features),signal:controller.signal,redirect:'error'
       });

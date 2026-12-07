@@ -1,3 +1,4 @@
+import { analyticsOrigin } from '../../config/container-mode.js';
 // The microservice is intentionally local and stateless. Never forward JWTs or arbitrary URLs.
 export const operations = ['interest','emi','amortization','fee','summary'] as const;
 export type Operation = typeof operations[number];
@@ -15,7 +16,7 @@ export async function requestAnalytics(operation:Operation, input:unknown, signa
   if (Buffer.byteLength(body)>65536) throw invalid();
   let response:Response;
   try {
-    response=await fetcher('http://127.0.0.1:8000/v1/'+operation, {
+    response=await fetcher(analyticsOrigin()+'/v1/'+operation, {
       method:'POST', headers:{'Content-Type':'application/json','Accept':operation==='amortization'?'application/x-ndjson':'application/json'},
       body, signal, redirect:'error'
     });

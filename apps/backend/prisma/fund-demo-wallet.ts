@@ -1,9 +1,10 @@
+import { containerSimulation } from '../src/config/container-mode.js';
 import 'dotenv/config';
 import { prisma } from '../src/config/database.js';
 import { uuid } from '../src/modules/identity/crypto.js';
 async function main(){
  const url=new URL(process.env.DATABASE_URL??'');
- if(process.env.NODE_ENV==='production'||process.env.FINCORE_DEMO_FUND!=='YES'||!['postgresql:','postgres:'].includes(url.protocol)||!['localhost','127.0.0.1'].includes(url.hostname)||url.port!=='5433'||url.pathname!=='/fincore_db') throw new Error('Local synthetic funding only; explicit FINCORE_DEMO_FUND=YES required');
+ if(process.env.NODE_ENV==='production'||process.env.FINCORE_DEMO_FUND!=='YES'||!['postgresql:','postgres:'].includes(url.protocol)||!((['localhost','127.0.0.1'].includes(url.hostname)&&url.port==='5433')||(containerSimulation()&&url.hostname==='postgres'&&url.port==='5432'))||url.pathname!=='/fincore_db') throw new Error('Local synthetic funding only; explicit FINCORE_DEMO_FUND=YES required');
  const walletId=process.env.FINCORE_DEMO_WALLET;
  if(!uuid(walletId)) throw new Error('Valid FINCORE_DEMO_WALLET UUID required');
  const rows=await prisma.$queryRaw<{name:string}[]>`SELECT current_database() AS name`;

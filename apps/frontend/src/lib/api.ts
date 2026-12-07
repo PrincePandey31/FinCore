@@ -30,7 +30,7 @@ export class ApiError extends Error {
     }
 }
 export function apiBase(value: string) {
-    const url = new URL(value);
+    const url = new URL(value === "same-origin" ? (typeof window === "undefined" ? "http://localhost:8080" : window.location.origin) : value);
     if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash || url.pathname !== '/')
         throw new Error('API URL must be an HTTP(S) origin');
     if (url.protocol === 'http:' && !['localhost', '127.0.0.1', '[::1]'].includes(url.hostname))

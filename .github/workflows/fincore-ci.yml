@@ -1,0 +1,195 @@
+name: FinCore verification and images
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish scanned images to GHCR (main only)
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: fincore-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: fincore_user
+          POSTGRES_PASSWORD: ci_only_password
+          POSTGRES_DB: postgres
+        ports: ['5433:5432']
+        options: --health-cmd "pg_isready -U fincore_user" --health-interval 5s --health-timeout 3s --health-retries 15
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 15
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: '26'
+          package-manager-cache: false
+      - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c # v6.0.0
+        with:
+          python-version: '3.12'
+      - run: npm ci --include=dev
+      - name: Python tests and live analytics
+        working-directory: services/financial-analytics
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip check
+          python -m pytest -q
+      - name: Regression and dependency audit
+        env:
+          CI_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          (cd services/financial-analytics && exec python -m uvicorn app.main:app --host 127.0.0.1 --port 8000) > "$RUNNER_TEMP/analytics.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          ready=false
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:8000/ready; then ready=true; break; fi
+            sleep 1
+          done
+          test "$ready" = true
+          bash scripts/ci-regression.sh
+  containers:
+    needs: regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@93cb6efe18208431cddfb8368fd83d5badbf9bfd # v5.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5.0.0
+        with:
+          node-version: '26'
+          package-manager-cache: false
+      - name: Scan tracked source for secrets
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: secret
+          exit-code: '1'
+          cache: false
+      - name: Build and start isolated stack
+        run: |
+          bash scripts/ci-container-env.sh
+          docker compose --env-file deploy/phase14/.env -f deploy/phase14/compose.yml config --quiet
+          docker compose --env-file deploy/phase14/.env -f deploy/phase14/compose.yml build
+          docker compose --env-file deploy/phase14/.env -f deploy/phase14/compose.yml up -d --no-build
+          node scripts/container-smoke.mjs
+      - name: Scan API image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: fincore-api:phase14
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          cache: false
+      - name: Scan frontend image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: fincore-frontend:phase14
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          cache: false
+      - name: Scan analytics image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: fincore-analytics:phase14
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          cache: false
+      - name: Scan migration image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: fincore-migrate:phase14
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          cache: false
+      - name: Scan PostgreSQL image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: postgres:17-alpine
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          cache: false
+      - name: Scan Redis image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: redis:7-alpine
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          cache: false
+      - name: Scan gateway image
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: nginxinc/nginx-unprivileged:stable-alpine
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          cache: false
+      - name: Export scanned images for manual release
+        if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+        run: docker save fincore-api:phase14 fincore-frontend:phase14 fincore-analytics:phase14 fincore-migrate:phase14 | gzip > "$RUNNER_TEMP/fincore-images.tar.gz"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+        with:
+          name: scanned-images
+          path: ${{ runner.temp }}/fincore-images.tar.gz
+          retention-days: 1
+      - name: Container status
+        if: always()
+        run: |
+          if [ -f deploy/phase14/.env ]; then
+            docker compose --env-file deploy/phase14/.env -f deploy/phase14/compose.yml ps -a
+          fi
+      - name: Stop CI stack
+        if: always()
+        run: |
+          if [ -f deploy/phase14/.env ]; then
+            docker compose --env-file deploy/phase14/.env -f deploy/phase14/compose.yml down -v
+            rm -f deploy/phase14/.env
+          fi
+  publish:
+    needs: containers
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: scanned-images
+      - name: Publish exact scanned images
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OWNER: ${{ github.repository_owner }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          gzip -dc fincore-images.tar.gz | docker load
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$OWNER" --password-stdin
+          for service in api frontend analytics migrate; do
+            image="ghcr.io/${OWNER,,}/fincore-$service:$COMMIT"
+            docker tag "fincore-$service:phase14" "$image"
+            docker push "$image"
+          done
+          docker logout ghcr.io
