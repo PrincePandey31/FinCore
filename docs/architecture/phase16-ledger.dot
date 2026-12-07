@@ -1,0 +1,21 @@
+digraph Ledger {
+ graph [rankdir=TB,bgcolor="white",pad=.16,nodesep=.3,ranksep=.38];
+ node [shape=box,style="rounded,filled",fillcolor="#eef5f5",color="#33616b",fontname="Arial",fontsize=12];
+ edge [color="#52636b",fontname="Arial",fontsize=10,arrowsize=.6];
+ Customer -> Wallet [label="1 : many"];
+ Wallet -> LedgerAccount [label="1 : 0..1"];
+ LedgerAccount -> LedgerEntry [label="1 : many"];
+ LedgerTransaction -> LedgerEntry [label="1 : many"];
+ LedgerTransaction -> LedgerTransaction [label="0..1 reversal"];
+ Wallet -> Hold [label="1 : many"];
+ Wallet -> Payment [label="source / destination"];
+ Hold -> Payment [label="1 : 0..1"];
+ Payment -> PaymentEvent [label="1 : many"];
+ Payment -> Dispute [label="1 : 0..1"];
+ Payment -> LedgerTransaction [label="0..1 posting"];
+ Dispute -> LedgerTransaction [label="0..1 refund"];
+ LedgerTransaction -> Settlement [label="1 : 0..1"];
+ LedgerTransaction -> RiskAssessment [label="1 : 0..1"];
+ RiskAssessment -> RiskAlert [label="1 : 0..1"];
+ {rank=same; Wallet; Hold} {rank=same; Payment; LedgerAccount} {rank=same; LedgerEntry; Settlement; RiskAssessment}
+}

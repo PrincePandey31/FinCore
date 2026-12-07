@@ -71,6 +71,21 @@ describe('wallet and customer APIs',()=>{
     const filtered=await api.get(url).query({from:'2099-01-01T00:00:00.000Z'}).set('Authorization',auth(a));expect(filtered.status).toBe(200);expect(filtered.body.data).toEqual([]);
     expect((await api.get(url+'?from=bad').set('Authorization',auth(a))).status).toBe(400);
   });
+it('exports an owned bounded statement and rejects anonymous or foreign wallet access',async()=>{
+    const path=base+`/wallets/${wa}/statement`;
+    expect((await api.get(path)).status).toBe(401);
+    expect((await api.get(path).set('Authorization',auth(b))).status).toBe(404);
+    expect((await api.get(path).set('Authorization',auth(staff))).status).toBe(403);
+    expect((await api.get(path+'?limit=101').set('Authorization',auth(a))).status).toBe(400);
+    const r=await api.get(path+'?limit=1').set('Authorization',auth(a));
+    expect(r.status).toBe(200);expect(r.headers['content-disposition']).toContain('attachment');
+    expect(r.body).toMatchObject({walletId:wa,currency:'INR',scope:'page'});
+    expect(r.body.data).toHaveLength(1);expect(r.body.page.nextCursor).toBeTruthy();
+    const row=r.body.data[0];expect(r.body.totals.netMinor).toBe((BigInt(row.creditMinor)-BigInt(row.debitMinor)).toString());
+    const next=await api.get(path).query({limit:1,cursor:r.body.page.nextCursor}).set('Authorization',auth(a));
+    expect(next.status).toBe(200);expect(next.body.data[0].transactionId).not.toBe(row.transactionId);
+  });
+
   it('creates beneficiaries without disclosing target customer information',async()=>{
     const r=await api.post(base+'/beneficiaries').set('Authorization',auth(a)).send({walletId:wb,label:'Demo recipient'});expect(r.status).toBe(201);beneficiary=r.body.data.id;expect(Object.keys(r.body.data).sort()).toEqual(['id','label','walletId']);
     const second=await api.post(base+'/beneficiaries').set('Authorization',auth(a)).send({walletId:wc,label:'Second recipient'});expect(second.status).toBe(201);

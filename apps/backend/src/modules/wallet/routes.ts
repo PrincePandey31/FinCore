@@ -4,6 +4,7 @@ import type { IdentityConfig } from '../identity/crypto.js';
 import { active,audit,denied,forbidden,invalid,lockedSession,rateLimit,type Tx } from '../identity/service.js';
 import { beneficiarySelect,createWallet,missing,profileSelect,walletBalance,walletHistory,walletSelect } from './service.js';
 import { cleanText,currency,exactBody,id,iso,page,slicePage } from './validation.js';
+import { statementPage } from './statement.js';
 type Authenticate=(req:Request)=>Promise<{id:string;userId:string}>;
 export function createWalletRouter(db:PrismaClient,c:IdentityConfig,authenticate:Authenticate) {
   const router=Router();
@@ -53,6 +54,18 @@ export function createWalletRouter(db:PrismaClient,c:IdentityConfig,authenticate
       return walletHistory(tx,cid,id(req.params.id),p.limit,p.cursor,from,to);
     });res.json({success:true,...result});
   });
+router.get('/wallets/:id/statement',async(req,res)=>{
+    const result=await customer(req,false,async(tx,cid)=>{
+      const p=page(req.query,['from','to']);
+      const from=req.query.from===undefined?undefined:iso(req.query.from),to=req.query.to===undefined?undefined:iso(req.query.to);
+      if(from&&to&&from>=to) throw invalid();
+      const walletId=id(req.params.id);
+      const rows=await walletHistory(tx,cid,walletId,p.limit,p.cursor,from,to);
+      return statementPage(walletId,rows.data,rows.page);
+    });
+    res.set('Cache-Control','no-store').attachment(`statement-${result.walletId}.json`).type('application/json').json(result);
+  });
+
   router.post('/beneficiaries',async(req,res)=>{
     const data=await customer(req,true,async(tx,cid,actor)=>{
       const b=exactBody(req.body,['walletId','label']);const walletId=id(b.walletId),label=cleanText(b.label);

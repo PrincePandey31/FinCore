@@ -19,5 +19,6 @@ for pair in infra:test:infra ledger:test:ledger identity:test:identity:integrati
   npm run db:migrate -w @fincore/backend
   NODE_ENV=test npm run "$command" -w @fincore/backend
 done
+node --experimental-strip-types --test apps/backend/tests/statement.unit.test.mjs scripts/phase16/notification.test.mjs scripts/phase16/latency.test.mjs apps/frontend/tests/tunnel-session.test.mjs
 npm run build
 npm audit --audit-level=high

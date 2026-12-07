@@ -1,118 +1,76 @@
 # FinCore
 
-**Digital wallet, ledger and payment processing platform**
+Digital wallet, double-entry ledger and payment processing platform built for the Orion LMS technical hands-on assessment. FinCore is an educational simulation; no real money, bank credentials, card data or actual payment provider is used.
 
-FinCore is a full-stack educational financial simulation. It demonstrates how a wallet system can reserve, transfer, settle and reverse funds while preserving an auditable double-entry ledger. All accounts, funds, payment events and identity challenges are synthetic. It does not connect to a bank or process real money.
+## Features
 
-## What the application does
-
-- Customer dashboard: registration, simulated MFA, INR wallets, balances, beneficiaries, transfers, payment history, calculators and refund requests.
-- Operations dashboard: post-transaction risk scoring, alerts and audit history.
-- Finance dashboard: simulated settlement, dispute decisions and reconciliation of local records against synthetic provider statements.
-- Data integrity: integer paise, immutable posted entries, exact reversals, transactional holds, idempotent requests and consistent wallet locking.
-- Testing: isolated integration databases, deterministic randomized tests, concurrency tests and a unified PowerShell runner.
+- Customer registration, synthetic MFA, INR wallets, beneficiaries and posted transaction history.
+- Atomic transfers, reservation holds, signed simulated payment callbacks, refund/reversal and reconciliation.
+- Staff roles for operations and finance, post-transaction heuristic risk alerts, immutable audit records.
+- Decimal financial calculators and statement totals, bounded JSON statement download, local email/SMS notification previews.
+- Docker Compose, isolated integration tests, CI security gates and encrypted PostgreSQL recovery drills.
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    Browser[Customer or staff browser] --> Web[Next.js frontend]
-    Browser -->|JSON and bearer token| API[Express TypeScript API]
-    API -->|Prisma 7 and pg| DB[(PostgreSQL)]
-    API -->|Readiness probe| Redis[(Redis)]
-    API -->|Local HTTP| Python[FastAPI calculations and risk]
-    Simulator[Local signed provider simulator] --> API
-```
+![Private deployment architecture](docs/architecture/phase16-system.png)
 
-See [architecture](docs/architecture/system.md), [database ER diagrams](docs/architecture/database.md), [financial lifecycle](docs/architecture/financial-lifecycle.md) and [API reference](docs/api/README.md).
+Next.js / React and TypeScript provide the UI; Express / Prisma / PostgreSQL own all financial writes. Redis supports readiness and persistence infrastructure; FastAPI handles calculations and risk scoring. The ledger uses integer paise (BigInt); Python calculation rules use Decimal. See [database ER diagrams](docs/architecture/database.md), [financial lifecycle](docs/architecture/financial-lifecycle.md) and [Phase 16 ER figure](docs/architecture/phase16-ledger.png).
 
-## Technology and layout
+## Prerequisites and local setup
 
-| Layer | Implementation |
-|---|---|
-| Frontend | Next.js, React, TypeScript |
-| Backend | Express, TypeScript, npm workspaces |
-| Persistence | PostgreSQL, Prisma 7, SQL constraints and triggers |
-| Cache infrastructure | Redis with AOF persistence; current API uses a readiness probe |
-| Analytics | Python, FastAPI, Decimal, deterministic risk rules |
-| Tests | Vitest, Supertest, Node test runner, pytest |
-| Local infrastructure | Docker Compose, Windows PowerShell |
-
-```text
-apps/backend/                 API, Prisma schema, six migrations, tests
-apps/frontend/                Customer and staff UI, frontend tests
-services/financial-analytics/ Python calculations and risk service
-deploy/                       Local database and Redis Compose files
-scripts/                      Unified and isolated test runners
-docs/                         Architecture, API, governance and runbooks
-```
-
-## Local setup
-
-Use the complete Phase 12 repository, not the Phase 13 documentation archive alone. Install Git, Node.js (use the previously tested version; the project was exercised with Node 26 and Vitest 5), npm, Python, Docker Desktop with Compose v2, and VS Code. Existing dependency lockfiles are the source of truth. Verify `node -v`, `npm -v`, `python --version`, `docker compose version`.
+Windows PowerShell, Git, Node 26, npm, Python 3.12, Docker Desktop/Compose v2, age for backup, Tailscale for private HTTPS. Use existing package lockfiles. Complete the [local setup runbook](docs/runbooks/local-setup.md) for `.env` values, migration generation, synthetic funding and staff accounts. Do not regenerate established database credentials. Never commit secrets or reset a live database.
 
 ```powershell
 cd "$HOME\FinCore"
-git status
 npm ci
-```
-
-Stop running Node servers before `npm ci` on Windows. Existing installations need not reinstall dependencies. Follow [configuration](docs/runbooks/local-setup.md) for first-time secrets, database and Python setup; do not regenerate existing database credentials.
-
-```powershell
+# Start separate development database/cache, not the Phase 14 volumes.
 docker compose --env-file deploy/.env -f deploy/compose.yml up -d --wait
 npm run db:generate -w @fincore/backend
 npm run db:migrate -w @fincore/backend
 npm run db:status -w @fincore/backend
 ```
 
-Six migrations are expected. Never use `prisma migrate reset` on the development database. Seed data is optional: use `npm run db:seed -w @fincore/backend` only for the original local demo fixture, or fund a new synthetic wallet with the trusted CLI described in the setup runbook. Seed customers are not automatically login accounts.
+For native development, use `npm run dev:api` (5000), `npm run dev:web` (3000) and run `python -m uvicorn app.main:app --host 127.0.0.1 --port 8000` from `services/financial-analytics` in its configured virtual environment. Create synthetic `@example.invalid` customers and use only the trusted funding CLI, not manual balance edits. See the local setup runbook for seed and staff provisioning. Container data is separate from native development data.
 
-Run each service in a separate terminal:
-
-```powershell
-# Terminal A, repository root
-npm run dev:api
-# Terminal B, repository root
-npm run dev:web
-# Terminal C, repository root initially
-cd services/financial-analytics
-& .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000
-```
-
-| Service | Local address |
-|---|---|
-| Dashboard | http://localhost:3000 |
-| Backend health / readiness | http://127.0.0.1:5000/health and /ready |
-| API | http://127.0.0.1:5000/api/v1 |
-| Analytics documentation | http://127.0.0.1:8000/docs |
-| PostgreSQL / Redis | 127.0.0.1:5433 / 6379 |
-
-Use a new `@example.invalid` account. Sign in with the simulated code, create an INR wallet and fund it locally. Create another synthetic customer to demonstrate transfers. Finance staff are provisioned through the trusted local CLI, not public registration.
-
-## Verification
+## Containerized demo (port 8081)
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-all.ps1 -Mode Quick
-# Keep Docker and Python available; stop Next.js dev server before building.
-powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\test-all.ps1 -Mode Full -Audit
+powershell -ExecutionPolicy Bypass -File .\scripts\init-container.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\container.ps1 -Action Build
+powershell -ExecutionPolicy Bypass -File .\scripts\container.ps1 -Action Up
+powershell -ExecutionPolicy Bypass -File .\scripts\phase15\verify.ps1
 ```
 
-Reports are stored outside the repository in `$HOME\FinCore-test-reports`. The supplied Phase 12 terminal evidence confirms 157 quick tests passed. A later report listed production build as the only failed group. The final build after TypeScript/encoding fixes is not yet evidenced. See [verification](docs/assessments/phase-13-governance.md) and [evidence index](docs/evidence/README.md). Do not treat planned test counts as execution results.
+Existing installations should preserve `.env` and volumes. Gateway: `http://localhost:8081`; API: `/api/v1`; health: `/health`, `/ready`. Internal Nginx port remains 8080. Verify exact hostname allowlist before remote sharing. For Phase 16 rebuild API and migrate images; see [capstone runbook](docs/runbooks/phase16-capstone.md).
 
-## Security and deployment
+## Private HTTPS demonstration
 
-The application is local-demo software. Simulated MFA returns a challenge code in the response and the backend deliberately rejects production mode. The Python client currently calls a fixed loopback URL. Local Redis has no authentication. Do not expose these services directly to the internet. A successful `npm run build` is not proof of production security.
+Current configured candidate URL: `https://laptop-gkpsj33c.tail744475.ts.net/`. This is a private tailnet endpoint, not a public cloud server; reviewer authorization and end-to-end retesting are required. Use `tailscale serve --bg http://127.0.0.1:8081` and `tailscale serve status`. Keep the laptop, Tailscale, Docker and internet running. Do not enable Funnel or an unprotected public tunnel. Stop with `tailscale serve --https=443 off`.
 
-Phase 14 will introduce application containers and CI/CD; Phase 15 will address isolated demo deployment, HTTPS, secret management, monitoring and recovery drills. There is no verified deployed URL in this documentation. Read [threat model](docs/security/threat-model.md), [deployment gate](docs/governance/release-policy.md) and [backup/restore](docs/runbooks/backup-recovery.md).
+## Verification and recovery
 
-## Documentation index
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\phase16\verify.ps1 -RemoteUrl 'https://laptop-gkpsj33c.tail744475.ts.net/'
+# With native dev dependencies, DB/cache and Python running:
+powershell -ExecutionPolicy Bypass -File .\scripts\phase16\verify.ps1 -Full
+powershell -ExecutionPolicy Bypass -File .\scripts\phase16\incident-drill.ps1 -IncludeRisk
+powershell -ExecutionPolicy Bypass -File .\scripts\phase15\backup.ps1
+# Run restore-drill.ps1 -BackupFile <actual encrypted archive> and retain result.
+powershell -ExecutionPolicy Bypass -File .\scripts\phase15\monitor.ps1 -Samples 5 -IntervalSeconds 10
+```
 
-- [System architecture](docs/architecture/system.md) and [ER diagrams](docs/architecture/database.md)
-- [API contracts](docs/api/README.md), [OpenAPI](docs/api/openapi.json) and [Postman collection](docs/api/FinCore.postman_collection.json)
-- [Role and permission matrix](docs/security/permissions.md) and [threat model](docs/security/threat-model.md)
-- [Local setup](docs/runbooks/local-setup.md), [incident response](docs/runbooks/incident-response.md), [backup and recovery](docs/runbooks/backup-recovery.md)
-- [Change governance](docs/governance/change-management.md), [release policy](docs/governance/release-policy.md), [data governance](docs/governance/data-policy.md)
-- [Assessment mapping](docs/assessments/assessment-map.md), [Phase 13](docs/assessments/phase-13-governance.md) and [evidence](docs/evidence/README.md)
+Reports remain outside the repository. Existing evidence: prior local registration/MFA/wallet smoke passed, local private stack verification passed, regression CI job passed in one reported run; the image scan in that run failed (43 high/critical findings). Tailscale Serve startup was confirmed, but hostname correction and remote registration have not been evidenced. An earlier encrypted recovery attempt failed on passphrase; record the successful retry when available. Latest CI, recovery, full regression and browser test results must be captured, not assumed.
 
-Repository: https://github.com/PrincePandey31/FinCore (user-maintained; remote state not independently checked).
+## Documentation
+
+- [Assessment map and remaining gaps](docs/assessments/phase-16-capstone.md)
+- [API reference](docs/api/README.md), [OpenAPI](docs/api/openapi.json), [Postman](docs/api/FinCore.postman_collection.json), [statement addendum](docs/api/phase16-statement.openapi.json), [statement Postman](docs/api/Phase16-statement.postman_collection.json)
+- [Permissions](docs/security/permissions.md), [threat model](docs/security/threat-model.md), [change management](docs/governance/change-management.md), [release policy](docs/governance/release-policy.md)
+- [Capstone runbook](docs/runbooks/phase16-capstone.md), [incident worksheet](docs/incidents/phase16-drill.md), [recovery](docs/runbooks/phase15-deployment-recovery.md)
+- [Evidence index](docs/evidence/README.md)
+
+## Limitations
+
+Simulated MFA, settlement and local notification previews are not real provider integrations. The statement is a bounded page with exact totals, not a regulatory statement or a point-in-time full-history export. Risk scoring is staff-triggered decision support, not proof of fraud. No separate always-on staging/production infrastructure, independent public uptime, signed image attestation or external email/SMS sandbox delivery is claimed. No production or compliance certification is claimed. CI image security failures must be fixed, not suppressed.
+
+Repository: https://github.com/PrincePandey31/FinCore

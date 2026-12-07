@@ -1,0 +1,18 @@
+digraph FinCore {
+ graph [rankdir=TB, bgcolor="white", pad=.18, nodesep=.35, ranksep=.4, fontname="Arial"];
+ node [shape=box, style="rounded,filled", color="#33616b", fillcolor="#eef5f5", fontname="Arial", fontsize=12, margin=".14,.09"];
+ edge [color="#52636b", fontname="Arial", fontsize=10, arrowsize=.65];
+ browser [label="Authorized customer / staff browser"];
+ tail [label="Tailscale Serve\nPrivate HTTPS :443"];
+ gw [label="Nginx gateway\n127.0.0.1:8081 → container :8080"];
+ web [label="Next.js / React\nFrontend :3000"];
+ api [label="Express / TypeScript\nREST API :5000"];
+ db [shape=cylinder,label="PostgreSQL :5432\nLedger & identity"];
+ redis [shape=cylinder,label="Redis :6379\nReadiness / AOF"];
+ py [label="FastAPI :8000\nDecimal & risk rules"];
+ backup [label="Encrypted pg_dump\nScratch recovery drill"];
+ browser -> tail -> gw; gw -> web; gw -> api [label="/api/v1"];
+ api -> db [label="data network"]; api -> redis; api -> py [label="analytics network"];
+ db -> backup [label="local admin"];
+ {rank=same; web; api} {rank=same; db; redis; py}
+}

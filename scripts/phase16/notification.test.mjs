@@ -1,0 +1,5 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {mkdtemp,rm,readdir} from 'node:fs/promises';import {tmpdir} from 'node:os';import {join} from 'node:path';import {randomUUID} from 'node:crypto';import {previews,emit} from './notification-sandbox.mjs';
+const row={paymentId:randomUUID(),walletId:randomUUID(),state:'SETTLED',amountMinor:'250',email:'demo@example.invalid'};
+test('email and SMS previews only',()=>{const x=previews(row);assert.equal(x.length,2);assert.equal(x[0].delivery,'LOCAL_PREVIEW_ONLY');assert.match(x[1].recipient,/^synthetic-wallet:/);});
+test('rejects real addresses and non-terminal state',()=>{assert.throws(()=>previews({...row,email:'demo@example.com'}));assert.throws(()=>previews({...row,state:'PENDING'}));});
+test('replay creates no additional preview files',async()=>{const dir=await mkdtemp(join(tmpdir(),'fc-notify-'));try{assert.equal(await emit(row,dir),2);assert.equal(await emit(row,dir),0);assert.equal((await readdir(dir)).length,2);}finally{await rm(dir,{recursive:true,force:true});}});
