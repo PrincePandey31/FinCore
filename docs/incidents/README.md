@@ -1,3 +1,3 @@
-# incidents
+# Incident records
 
-Reserved for later phases. No completed implementation is implied.
+Use the [incident template](template.md) for actual controlled exercises. Keep sensitive originals private. Record no incidents as resolved until verified. See [response runbook](../runbooks/incident-response.md).

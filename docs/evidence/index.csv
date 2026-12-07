@@ -1,0 +1,5 @@
+assessment,check,utc_date,commit,environment,status,evidence_path,notes
+12,Full regression,,,,NOT RUN,,Capture actual latest report
+13,Documentation import,,,,NOT RUN,,Verify OpenAPI and Postman
+14,Scratch restore drill,,,,NOT RUN,,Capture actual elapsed time
+15,Incident simulation,,,,NOT RUN,,Complete actual incident report
